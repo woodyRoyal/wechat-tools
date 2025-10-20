@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>微信公众号文章合集提取工具</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 18px;
+            background: #667eea;
+            margin-right: 10px;
+            border-radius: 2px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 150px;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: 'Consolas', 'Monaco', monospace;
+            resize: vertical;
+            transition: border-color 0.3s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .tips {
+            background: #f5f7fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #666;
+            line-height: 1.6;
+            margin-top: 10px;
+        }
+
+        .tips strong {
+            color: #333;
+        }
+
+        .config-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .config-item label {
+            display: block;
+            font-size: 14px;
+            color: #555;
+            margin-bottom: 8px;
+            font-weight: 500;
+        }
+
+        .config-item input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .config-item input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .config-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px 30px;
+            font-size: 16px;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-success:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #4b5563;
+        }
+
+        .progress-section {
+            display: none;
+            background: #f9fafb;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 30px;
+            background: #e5e7eb;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .log-container {
+            max-height: 200px;
+            overflow-y: auto;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 6px;
+            padding: 10px;
+            margin-top: 15px;
+            font-size: 12px;
+            font-family: 'Consolas', 'Monaco', monospace;
+        }
+
+        .log-item {
+            padding: 5px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+        }
+
+        .log-item.success {
+            color: #10b981;
+        }
+
+        .log-item.error {
+            color: #ef4444;
+        }
+
+        .log-item.info {
+            color: #3b82f6;
+        }
+
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            font-size: 14px;
+        }
+
+        .result-table thead {
+            background: #f9fafb;
+        }
+
+        .result-table th,
+        .result-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .result-table th {
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .result-table tbody tr:hover {
+            background: #f9fafb;
+        }
+
+        .result-table a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .result-table a:hover {
+            text-decoration: underline;
+        }
+
+        .table-container {
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #e5e7eb;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-top: 5px;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 微信公众号文章合集提取工具</h1>
+            <p>批量提取合集中的所有文章链接,一键导出Excel，目前的缺点是需要电脑进行往外的配置，如果不想配置，请选择另外一个工具</p>
+        </div>
+
+        <div class="content">
+            <!-- 输入区域 -->
+            <div class="section">
+                <div class="section-title">1️⃣ 输入合集URL列表</div>
+                <textarea id="urlInput" placeholder="请粘贴合集URL,每行一个
+例如:
+https://mp.weixin.qq.com/mp/appmsgalbum?__biz=xxx&action=getalbum&album_id=xxx
+https://mp.weixin.qq.com/mp/appmsgalbum?__biz=xxx&action=getalbum&album_id=xxx"></textarea>
+                <div class="tips">
+                    <strong>💡 提示:</strong> 每行输入一个合集链接,支持批量粘贴。工具会自动访问每个合集页面并提取其中的所有文章。
+                </div>
+            </div>
+
+            <!-- 配置选项 -->
+            <div class="section">
+                <div class="section-title">2️⃣ 配置选项</div>
+                <div class="config-grid">
+                    <div class="config-item">
+                        <label for="delayTime">抓取间隔(秒)</label>
+                        <input type="number" id="delayTime" value="2" min="1" max="10">
+                    </div>
+                    <div class="config-item">
+                        <label>其他选项</label>
+                        <div class="checkbox-wrapper">
+                            <input type="checkbox" id="removeDuplicate" checked>
+                            <label for="removeDuplicate">去除重复文章</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 执行按钮 -->
+            <div class="section">
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="startBtn">
+                        <span>🚀 开始提取</span>
+                    </button>
+                    <button class="btn btn-secondary" id="stopBtn" style="display: none;">
+                        ⏹ 停止
+                    </button>
+                    <button class="btn btn-success" id="exportBtn" disabled>
+                        📥 导出Excel
+                    </button>
+                </div>
+            </div>
+
+            <!-- 进度显示 -->
+            <div class="progress-section" id="progressSection">
+                <div class="section-title">📊 提取进度</div>
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalCollections">0</div>
+                        <div class="stat-label">总合集数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="processedCollections">0</div>
+                        <div class="stat-label">已处理</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalArticles">0</div>
+                        <div class="stat-label">文章总数</div>
+                    </div>
+                </div>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progressBar" style="width: 0%;">0%</div>
+                </div>
+                <div class="progress-info">
+                    <span id="currentStatus">准备开始...</span>
+                    <span id="timeEstimate"></span>
+                </div>
+                <div class="log-container" id="logContainer"></div>
+            </div>
+
+            <!-- 结果预览 -->
+            <div class="section" id="resultSection" style="display: none;">
+                <div class="section-title">📋 提取结果预览</div>
+                <div class="table-container">
+                    <table class="result-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">序号</th>
+                                <th style="width: 200px;">所属合集</th>
+                                <th>文章标题</th>
+                                <th style="width: 100px;">发布时间</th>
+                                <th style="width: 80px;">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="resultTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let allArticles = [];
+        let isRunning = false;
+        let shouldStop = false;
+
+        // DOM元素
+        const urlInput = document.getElementById('urlInput');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const exportBtn = document.getElementById('exportBtn');
+        const progressSection = document.getElementById('progressSection');
+        const resultSection = document.getElementById('resultSection');
+        const logContainer = document.getElementById('logContainer');
+        const progressBar = document.getElementById('progressBar');
+        const currentStatus = document.getElementById('currentStatus');
+        const totalCollectionsEl = document.getElementById('totalCollections');
+        const processedCollectionsEl = document.getElementById('processedCollections');
+        const totalArticlesEl = document.getElementById('totalArticles');
+        const resultTableBody = document.getElementById('resultTableBody');
+        const delayTime = document.getElementById('delayTime');
+        const removeDuplicate = document.getElementById('removeDuplicate');
+
+        // 添加日志
+        function addLog(message, type = 'info') {
+            const logItem = document.createElement('div');
+            logItem.className = `log-item ${type}`;
+            const time = new Date().toLocaleTimeString();
+            logItem.textContent = `[${time}] ${message}`;
+            logContainer.appendChild(logItem);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // 更新进度
+        function updateProgress(processed, total) {
+            const percent = total > 0 ? Math.round((processed / total) * 100) : 0;
+            progressBar.style.width = percent + '%';
+            progressBar.textContent = percent + '%';
+            processedCollectionsEl.textContent = processed;
+            totalCollectionsEl.textContent = total;
+        }
+
+        // 更新统计
+        function updateStats() {
+            totalArticlesEl.textContent = allArticles.length;
+        }
+
+        // 延迟函数
+        function sleep(seconds) {
+            return new Promise(resolve => setTimeout(resolve, seconds * 1000));
+        }
+
+        // 从合集页面提取文章
+        async function fetchArticlesFromCollection(collectionUrl, collectionIndex, totalCollections) {
+            try {
+                currentStatus.textContent = `正在处理第 ${collectionIndex + 1}/${totalCollections} 个合集...`;
+                addLog(`开始处理合集 ${collectionIndex + 1}: ${collectionUrl}`, 'info');
+
+                // 使用iframe加载页面
+                const iframe = document.createElement('iframe');
+                iframe.style.display = 'none';
+                iframe.src = collectionUrl;
+                document.body.appendChild(iframe);
+
+                // 等待页面加载
+                await new Promise((resolve, reject) => {
+                    iframe.onload = () => {
+                        setTimeout(resolve, 2000); // 等待2秒确保内容加载
+                    };
+                    iframe.onerror = reject;
+                    setTimeout(reject, 15000); // 15秒超时
+                });
+
+                // 提取文章数据
+                const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                const articles = [];
+
+                // 获取合集标题
+                let collectionTitle = '未知合集';
+                const titleSelectors = [
+                    '#js_tag_name',
+                    '.album__label-title',
+                    '.album__page_header-left .album__label-title',
+                    '.rich_media_title',
+                    'h1.rich_media_title'
+                ];
+                for (const selector of titleSelectors) {
+                    const titleEl = iframeDoc.querySelector(selector);
+                    if (titleEl && titleEl.textContent.trim()) {
+                        collectionTitle = titleEl.textContent.trim();
+                        break;
+                    }
+                }
+
+                // 提取文章列表 - 使用精确的选择器
+                const articleItems = iframeDoc.querySelectorAll('li.album__list-item');
+                
+                if (articleItems.length > 0) {
+                    addLog(`找到 ${articleItems.length} 个文章列表项`, 'success');
+                    
+                    articleItems.forEach((item, index) => {
+                        // 从data-link属性获取链接
+                        let url = item.getAttribute('data-link') || '';
+                        
+                        // 如果链接是相对路径,转换为完整URL
+                        if (url && !url.startsWith('http')) {
+                            url = 'https://mp.weixin.qq.com' + url;
+                        }
+                        
+                        // 从data-title属性获取标题(备选)
+                        let title = item.getAttribute('data-title') || '';
+                        
+                        // 如果data-title为空,从DOM中提取
+                        if (!title) {
+                            const titleEl = item.querySelector('span.album__item-title-wrp');
+                            title = titleEl ? titleEl.textContent.trim() : '';
+                        }
+                        
+                        // 提取发布时间(可选)
+                        const timeEl = item.querySelector('span.js_article_create_time');
+                        const publishTime = timeEl ? timeEl.textContent.trim() : '';
+                        
+                        if (url && title) {
+                            articles.push({
+                                collection: collectionTitle,
+                                title: title,
+                                url: url,
+                                publishTime: publishTime
+                            });
+                        }
+                    });
+                } else {
+                    addLog(`未找到文章列表项,尝试备用方案...`, 'info');
+                    
+                    // 备用方案:通过data-link属性查找
+                    const itemsWithLink = iframeDoc.querySelectorAll('li[data-link]');
+                    if (itemsWithLink.length > 0) {
+                        addLog(`通过备用方案找到 ${itemsWithLink.length} 个文章`, 'success');
+                        
+                        itemsWithLink.forEach((item, index) => {
+                            let url = item.getAttribute('data-link') || '';
+                            if (url && !url.startsWith('http')) {
+                                url = 'https://mp.weixin.qq.com' + url;
+                            }
+                            
+                            const title = item.getAttribute('data-title') || `文章 ${index + 1}`;
+                            const timeEl = item.querySelector('span.js_article_create_time');
+                            const publishTime = timeEl ? timeEl.textContent.trim() : '';
+                            
+                            if (url) {
+                                articles.push({
+                                    collection: collectionTitle,
+                                    title: title,
+                                    url: url,
+                                    publishTime: publishTime
+                                });
+                            }
+                        });
+                    }
+                }
+
+                // 清理iframe
+                document.body.removeChild(iframe);
+
+                if (articles.length > 0) {
+                    addLog(`成功提取 ${articles.length} 篇文章`, 'success');
+                    return { success: true, articles, collectionTitle };
+                } else {
+                    addLog(`未能提取到文章,可能需要手动检查页面结构`, 'error');
+                    return { success: false, articles: [], collectionTitle };
+                }
+
+            } catch (error) {
+                addLog(`提取失败: ${error.message}`, 'error');
+                return { success: false, articles: [], collectionTitle: '未知合集' };
+            }
+        }
+
+        // 开始提取
+        async function startExtraction() {
+            // 获取输入的URL列表
+            const urls = urlInput.value.split('\n')
+                .map(url => url.trim())
+                .filter(url => url.length > 0);
+
+            if (urls.length === 0) {
+                alert('请输入至少一个合集URL');
+                return;
+            }
+
+            // 重置状态
+            allArticles = [];
+            isRunning = true;
+            shouldStop = false;
+            logContainer.innerHTML = '';
+            resultTableBody.innerHTML = '';
+
+            // UI更新
+            startBtn.style.display = 'none';
+            stopBtn.style.display = 'flex';
+            exportBtn.disabled = true;
+            progressSection.classList.add('active');
+            resultSection.style.display = 'none';
+            urlInput.disabled = true;
+
+            addLog(`开始处理 ${urls.length} 个合集`, 'info');
+            updateProgress(0, urls.length);
+
+            // 逐个处理合集
+            for (let i = 0; i < urls.length; i++) {
+                if (shouldStop) {
+                    addLog('用户停止了提取', 'info');
+                    break;
+                }
+
+                const result = await fetchArticlesFromCollection(urls[i], i, urls.length);
+                
+                if (result.success && result.articles.length > 0) {
+                    allArticles.push(...result.articles);
+                    updateStats();
+                }
+
+                updateProgress(i + 1, urls.length);
+
+                // 延迟,避免请求过快
+                if (i < urls.length - 1) {
+                    const delay = parseInt(delayTime.value) || 2;
+                    await sleep(delay);
+                }
+            }
+
+            // 去重
+            if (removeDuplicate.checked && allArticles.length > 0) {
+                const originalCount = allArticles.length;
+                const uniqueUrls = new Set();
+                allArticles = allArticles.filter(article => {
+                    if (uniqueUrls.has(article.url)) {
+                        return false;
+                    }
+                    uniqueUrls.add(article.url);
+                    return true;
+                });
+                const removedCount = originalCount - allArticles.length;
+                if (removedCount > 0) {
+                    addLog(`已去除 ${removedCount} 篇重复文章`, 'info');
+                }
+            }
+
+            updateStats();
+            displayResults();
+
+            // 完成
+            currentStatus.textContent = `✅ 提取完成!共获取 ${allArticles.length} 篇文章`;
+            addLog(`提取完成!共获取 ${allArticles.length} 篇文章`, 'success');
+
+            // UI恢复
+            startBtn.style.display = 'flex';
+            stopBtn.style.display = 'none';
+            exportBtn.disabled = allArticles.length === 0;
+            isRunning = false;
+            urlInput.disabled = false;
+        }
+
+        // 显示结果
+        function displayResults() {
+            if (allArticles.length === 0) {
+                return;
+            }
+
+            resultSection.style.display = 'block';
+            resultTableBody.innerHTML = '';
+
+            allArticles.forEach((article, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${article.collection}</td>
+                    <td><a href="${article.url}" target="_blank">${article.title}</a></td>
+                    <td>${article.publishTime || '-'}</td>
+                    <td><a href="${article.url}" target="_blank">打开</a></td>
+                `;
+                resultTableBody.appendChild(row);
+            });
+        }
+
+        // 导出Excel
+        function exportToExcel() {
+            if (allArticles.length === 0) {
+                alert('没有可导出的数据');
+                return;
+            }
+
+            // 准备数据
+            const data = allArticles.map((article, index) => ({
+                '序号': index + 1,
+                '所属合集': article.collection,
+                '文章标题': article.title,
+                '发布时间': article.publishTime || '',
+                '文章链接': article.url
+            }));
+
+            // 创建工作簿
+            const ws = XLSX.utils.json_to_sheet(data);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, '文章列表');
+
+            // 设置列宽
+            ws['!cols'] = [
+                { wch: 8 },   // 序号
+                { wch: 25 },  // 所属合集
+                { wch: 50 },  // 文章标题
+                { wch: 12 },  // 发布时间
+                { wch: 80 }   // 文章链接
+            ];
+
+            // 生成文件名
+            let fileName = '';
+            const currentDate = new Date().toISOString().split('T')[0];
+            
+            // 获取所有合集名称
+            const collections = [...new Set(allArticles.map(a => a.collection).filter(c => c && c !== '未知合集'))];
+            
+            if (collections.length === 1) {
+                // 只有一个合集,使用合集名称
+                const collectionName = collections[0].replace(/[\\/:*?"<>|]/g, '_'); // 替换文件名非法字符
+                fileName = `${collectionName}_${currentDate}.xlsx`;
+            } else if (collections.length > 1) {
+                // 多个合集,使用第一个合集名称+等
+                const firstCollection = collections[0].replace(/[\\/:*?"<>|]/g, '_');
+                fileName = `${firstCollection}等${collections.length}个合集_${currentDate}.xlsx`;
+            } else {
+                // 没有合集名称
+                fileName = `文章合集_${currentDate}.xlsx`;
+            }
+
+            // 下载文件
+            XLSX.writeFile(wb, fileName);
+
+            addLog(`已导出 ${allArticles.length} 篇文章到 ${fileName}`, 'success');
+        }
+
+        // 事件监听
+        startBtn.addEventListener('click', startExtraction);
+        
+        stopBtn.addEventListener('click', () => {
+            shouldStop = true;
+            currentStatus.textContent = '正在停止...';
+        });
+
+        exportBtn.addEventListener('click', exportToExcel);
+
+        // 从v5.js导入数据(如果有)
+        if (typeof list !== 'undefined' && list.list_resp && list.list_resp.items) {
+            const urls = list.list_resp.items.map(item => item.url);
+            urlInput.value = urls.join('\n');
+            addLog(`已自动导入 ${urls.length} 个合集URL`, 'success');
+        }
+    </script>
+</body>
+</html>
+
